@@ -102,6 +102,8 @@ jobs:
       - name: Build release APKs
         working-directory: v2sat
         run: |
+          echo "sdk.dir=${ANDROID_HOME}" > local.properties
+          chmod +x gradlew
           ./gradlew assemblePlaystoreRelease -PNDK_VERSION="$NDK_VERSION" \
             -Pandroid.injected.signing.store.file="$SIGN_FILE" \
             -Pandroid.injected.signing.store.password="$SIGN_PASS" \
