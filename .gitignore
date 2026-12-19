@@ -1,0 +1,14 @@
+*.iml
+.gradle/
+build/
+local.properties
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+*.jks
+*.keystore
+# native pieces are fetched/built by CI
+hev-socks5-tunnel/
+libs/
+v2sat/app/libs/
