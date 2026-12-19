@@ -1,0 +1,137 @@
+name: Build v2sat APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Optional: create a GitHub Release with this tag (e.g. v1.0.0) and attach the APKs"
+        required: false
+        type: string
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: write
+
+env:
+  NDK_VERSION: '30.0.16248370'
+  # Xray core (AndroidLibXrayLite release that ships libv2ray.aar). Raise this to update the core.
+  XRAY_LIB_TAG: 'v26.12.11'
+  # hev-socks5-tunnel (native tun2socks). Raise this to update it.
+  HEV_TAG: '2.21.0'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          log-accepted-android-sdk-licenses: false
+          cmdline-tools-version: '14742923'
+          packages: 'platforms;android-37.1 build-tools;37.0.0 platform-tools'
+
+      - name: Install NDK
+        run: |
+          echo "y" | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --channel=0 --install "ndk;$NDK_VERSION"
+          echo "NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> $GITHUB_ENV
+
+      - name: Fetch hev-socks5-tunnel source
+        run: git clone --depth 1 --branch "$HEV_TAG" --recurse-submodules --shallow-submodules https://github.com/heiher/hev-socks5-tunnel hev-socks5-tunnel
+
+      - name: Restore cached native tunnel libs
+        id: cache-hev
+        uses: actions/cache/restore@v6
+        with:
+          path: libs
+          key: hev-${{ env.HEV_TAG }}-${{ env.NDK_VERSION }}-${{ hashFiles('compile-hevtun.sh') }}
+
+      - name: Build native tunnel libs
+        if: steps.cache-hev.outputs.cache-hit != 'true'
+        run: bash compile-hevtun.sh
+
+      - name: Save native tunnel libs to cache
+        if: steps.cache-hev.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: libs
+          key: hev-${{ env.HEV_TAG }}-${{ env.NDK_VERSION }}-${{ hashFiles('compile-hevtun.sh') }}
+
+      - name: Copy native libs into the app
+        run: cp -r libs v2sat/app/
+
+      - name: Download Xray core (libv2ray.aar)
+        run: |
+          mkdir -p v2sat/app/libs
+          curl -fL --retry 3 -o v2sat/app/libs/libv2ray.aar \
+            "https://github.com/2dust/AndroidLibXrayLite/releases/download/${XRAY_LIB_TAG}/libv2ray.aar"
+          ls -la v2sat/app/libs
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Prepare signing key
+        env:
+          KS_B64: ${{ secrets.APP_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.APP_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.APP_KEYSTORE_ALIAS }}
+          KEY_PASS: ${{ secrets.APP_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "SIGN_PASS=$KS_PASS" >> $GITHUB_ENV
+            echo "SIGN_ALIAS=$KS_ALIAS" >> $GITHUB_ENV
+            echo "SIGN_KEY_PASS=$KEY_PASS" >> $GITHUB_ENV
+            echo "Using your release keystore."
+          else
+            echo "::warning::No keystore secrets found. Building with a TEMPORARY key: the APK installs fine, but every build has a different signature, so it cannot update over a previous build. Add the 4 secrets (see README) for real releases."
+            keytool -genkeypair -v -keystore "$RUNNER_TEMP/release.jks" -storepass temp1234 -keypass temp1234 \
+              -alias temp -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=v2sat temp"
+            echo "SIGN_PASS=temp1234" >> $GITHUB_ENV
+            echo "SIGN_ALIAS=temp" >> $GITHUB_ENV
+            echo "SIGN_KEY_PASS=temp1234" >> $GITHUB_ENV
+          fi
+          echo "SIGN_FILE=$RUNNER_TEMP/release.jks" >> $GITHUB_ENV
+
+      - name: Run unit tests
+        continue-on-error: true
+        working-directory: v2sat
+        run: |
+          echo "sdk.dir=${ANDROID_HOME}" > local.properties
+          chmod +x gradlew
+          ./gradlew testPlaystoreDebugUnitTest -PNDK_VERSION="$NDK_VERSION"
+
+      - name: Build release APKs
+        working-directory: v2sat
+        run: |
+          ./gradlew assemblePlaystoreRelease -PNDK_VERSION="$NDK_VERSION" \
+            -Pandroid.injected.signing.store.file="$SIGN_FILE" \
+            -Pandroid.injected.signing.store.password="$SIGN_PASS" \
+            -Pandroid.injected.signing.key.alias="$SIGN_ALIAS" \
+            -Pandroid.injected.signing.key.password="$SIGN_KEY_PASS"
+
+      - name: Collect APKs
+        run: |
+          mkdir -p apks
+          cp v2sat/app/build/outputs/apk/playstore/release/*.apk apks/
+          ls -la apks
+
+      - name: Upload APKs
+        uses: actions/upload-artifact@v7
+        with:
+          name: v2sat-apks
+          path: apks/*.apk
+
+      - name: Create GitHub Release
+        if: github.event_name == 'workflow_dispatch' && inputs.release_tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ inputs.release_tag }}" apks/*.apk \
+            --title "v2sat ${{ inputs.release_tag }}" --generate-notes
