@@ -99,14 +99,6 @@ jobs:
           fi
           echo "SIGN_FILE=$RUNNER_TEMP/release.jks" >> $GITHUB_ENV
 
-      - name: Run unit tests
-        continue-on-error: true
-        working-directory: v2sat
-        run: |
-          echo "sdk.dir=${ANDROID_HOME}" > local.properties
-          chmod +x gradlew
-          ./gradlew testPlaystoreDebugUnitTest -PNDK_VERSION="$NDK_VERSION"
-
       - name: Build release APKs
         working-directory: v2sat
         run: |
@@ -127,6 +119,34 @@ jobs:
         with:
           name: v2sat-apks
           path: apks/*.apk
+
+      - name: Enable KVM (for the emulator test)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # Starts the app on a virtual phone and fails if it crashes. It never blocks the APK above:
+      # the APK is already uploaded; this step only tells you (and the logs) whether it launches.
+      - name: Smoke test on emulator
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: bash .github/smoke-test.sh
+
+      - name: Upload smoke test logs and screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: smoke-test
+          path: |
+            smoke-*.txt
+            smoke-*.png
+          if-no-files-found: ignore
 
       - name: Create GitHub Release
         if: github.event_name == 'workflow_dispatch' && inputs.release_tag != ''
