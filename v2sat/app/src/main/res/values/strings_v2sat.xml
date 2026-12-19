@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Simple / advanced mode -->
+    <string name="title_pref_simple_mode">Simple mode</string>
+    <string name="summary_pref_simple_mode">Hide technical settings (VPN, core, MUX, observatory, advanced and run mode). Turn off for the full list.</string>
+
+    <!-- Subscription account card on the main screen -->
+    <string name="sub_card_traffic_remaining">%1$s remaining</string>
+    <string name="sub_card_traffic_unlimited">%1$s used · unlimited</string>
+    <string name="sub_card_no_expiry">No expiry date</string>
+    <string name="sub_card_expired">Subscription expired</string>
+    <plurals name="sub_card_days_left">
+        <item quantity="one">%d day left</item>
+        <item quantity="other">%d days left</item>
+    </plurals>
+    <string name="sub_card_support">Support</string>
+    <string name="sub_card_account_page">Account page</string>
+
+    <!-- First-run screen -->
+    <string name="onboarding_title">Welcome to v2sat</string>
+    <string name="onboarding_subtitle">Paste the subscription link you received from your provider and you are ready to connect.</string>
+    <string name="onboarding_input_label">Subscription or config link</string>
+    <string name="onboarding_error">Could not read this link. Check it and try again.</string>
+    <string name="onboarding_paste">Paste from clipboard</string>
+    <string name="onboarding_continue">Add and continue</string>
+    <string name="onboarding_skip">Skip for now</string>
+    <string name="onboarding_iran_note">Iran routing is already on: Iranian websites and apps connect directly, everything else goes through the proxy. Ads are blocked.</string>
+
+    <!-- About -->
+    <string name="title_share_crash_report">Share last crash report</string>
+</resources>

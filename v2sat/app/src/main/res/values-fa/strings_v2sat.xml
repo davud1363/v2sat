@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- حالت ساده / پیشرفته -->
+    <string name="title_pref_simple_mode">حالت ساده</string>
+    <string name="summary_pref_simple_mode">تنظیمات فنی (VPN، هسته، MUX، observatory، پیشرفته و حالت اجرا) پنهان می‌شوند. برای دیدن همه گزینه‌ها خاموشش کنید.</string>
+
+    <!-- کارت حساب اشتراک در صفحه اصلی -->
+    <string name="sub_card_traffic_remaining">%1$s باقی‌مانده</string>
+    <string name="sub_card_traffic_unlimited">%1$s مصرف‌شده · نامحدود</string>
+    <string name="sub_card_no_expiry">بدون تاریخ انقضا</string>
+    <string name="sub_card_expired">اشتراک منقضی شده است</string>
+    <plurals name="sub_card_days_left">
+        <item quantity="one">%d روز مانده</item>
+        <item quantity="other">%d روز مانده</item>
+    </plurals>
+    <string name="sub_card_support">پشتیبانی</string>
+    <string name="sub_card_account_page">صفحه حساب</string>
+
+    <!-- صفحه شروع -->
+    <string name="onboarding_title">به v2sat خوش آمدید</string>
+    <string name="onboarding_subtitle">لینک اشتراکی که از سرویس‌دهنده گرفته‌اید را اینجا بچسبانید تا آماده اتصال شوید.</string>
+    <string name="onboarding_input_label">لینک اشتراک یا کانفیگ</string>
+    <string name="onboarding_error">این لینک خوانده نشد. آن را بررسی کنید و دوباره تلاش کنید.</string>
+    <string name="onboarding_paste">چسباندن از کلیپ‌بورد</string>
+    <string name="onboarding_continue">افزودن و ادامه</string>
+    <string name="onboarding_skip">فعلاً رد شو</string>
+    <string name="onboarding_iran_note">مسیریابی ایران از قبل روشن است: سایت‌ها و برنامه‌های ایرانی مستقیم وصل می‌شوند و بقیه از طریق پروکسی. تبلیغات مسدود می‌شود.</string>
+
+    <!-- درباره -->
+    <string name="title_share_crash_report">ارسال آخرین گزارش خطا</string>
+</resources>
