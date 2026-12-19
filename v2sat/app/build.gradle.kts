@@ -29,7 +29,8 @@ android {
         val abiFilterList = providers.gradleProperty("ABI_FILTERS").orNull?.split(';')
         splits {
             abi {
-                isEnable = true
+                // v2sat ships ONE universal APK (all ABIs) so there is no wrong file to pick.
+                isEnable = false
                 reset()
                 if (!abiFilterList.isNullOrEmpty()) {
                     include(*abiFilterList.toTypedArray())
